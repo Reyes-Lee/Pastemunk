@@ -24,7 +24,7 @@ func mark(_ u: URL) {
     _ = v.withUnsafeBytes { setxattr(u.path, "com.apple.metadata:kMDItemIsScreenCapture", $0.baseAddress, v.count, 0, 0) }
 }
 
-let pb = NSPasteboard(name: .init("clipshot.test.\(getpid())"))
+let pb = NSPasteboard(name: .init("pastemunk.test.\(getpid())"))
 let store = ClipStore(dir: data, limit: 200)
 let mon = PasteboardMonitor(pb: pb, store: store)
 
@@ -75,6 +75,17 @@ check(store.items[0].kind == .screenshot, "截圖再被複製仍標記為截圖"
 let greenShot = store.items.first { $0.kind == .screenshot && $0.id != store.latestScreenshot!.id }!
 store.moveToTop(greenShot)
 check(store.items[0].id == greenShot.id && store.latestScreenshot!.id != greenShot.id, "貼過舊截圖後，最新截圖仍正確")
+
+// 讀不到資料夾時要說出來，恢復後要能繼續
+let locked = tmp.appendingPathComponent("locked")
+try! FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true, attributes: [.posixPermissions: 0])
+watcher.watch(locked)
+check(watcher.blocked, "讀不到資料夾時會標記")
+try! FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked.path)
+watcher.watch(locked); check(!watcher.blocked, "權限恢復後可重新監看")
+let before = ingested, late = locked.appendingPathComponent("late.png")
+try! png(.systemTeal).write(to: late); mark(late); spin(0.8)
+check(ingested == before + 1, "恢復後收得到新截圖")
 
 // 儲存
 store.flush()

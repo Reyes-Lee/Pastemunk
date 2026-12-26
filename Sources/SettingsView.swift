@@ -9,6 +9,7 @@ final class SettingsModel: ObservableObject {
     @Published var trusted = Paster.trusted
     @Published var login = SMAppService.mainApp.status == .enabled
     @Published var message: String?
+    @Published var blocked = false
     let store: ClipStore
     var onFolderChange: (() -> Void)?
 
@@ -74,6 +75,16 @@ struct SettingsView: View {
                     }
                     Button("選擇其他資料夾…") { model.chooseFolder() }
                     if model.folder != nil { Button("還原系統預設") { model.setFolder(nil) } }
+                }
+                if model.blocked {
+                    HStack {
+                        Text("讀不到這個資料夾，新截圖不會收進歷史。請允許 Pastemunk 讀取，或換一個資料夾。")
+                            .font(.callout).foregroundStyle(.red)
+                        Button("開啟權限…") {
+                            NSWorkspace.shared.open(URL(string:
+                                "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")!)
+                        }
+                    }
                 }
                 Toggle(isOn: Binding(get: { !model.thumbnail }, set: {
                     ScreenshotPrefs.showsThumbnail = !$0

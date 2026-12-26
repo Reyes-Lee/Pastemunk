@@ -43,6 +43,8 @@ final class ScreenshotWatcher {
     let store: ClipStore
     var onIngest: ((Date) -> Void)?
     private(set) var folder: URL?
+    /// 資料夾不見了，或使用者沒允許讀取
+    private(set) var blocked = false
     private var source: DispatchSourceFileSystemObject?
     private var seen: Set<String> = []
     private static let exts: Set<String> = ["png", "jpg", "jpeg", "heic", "tiff", "tif"]
@@ -55,10 +57,11 @@ final class ScreenshotWatcher {
         source = nil
         folder = url
         seen = []
+        blocked = false
         guard let url = url else { return }
+        guard let existing = try? list(url) else { blocked = true; return }
         let fd = open(url.path, O_EVTONLY)
-        guard fd >= 0 else { return }
-        let existing = list(url)
+        guard fd >= 0 else { blocked = true; return }
         seen = Set(existing)
 
         let s = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: .write, queue: .main)
@@ -75,15 +78,16 @@ final class ScreenshotWatcher {
         }
     }
 
-    private func list(_ url: URL) -> [String] {
-        ((try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []).filter {
+    private func list(_ url: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: url.path).filter {
             !$0.hasPrefix(".") && Self.exts.contains(($0 as NSString).pathExtension.lowercased())
         }
     }
 
     private func scan() {
         guard let folder = folder else { return }
-        let now = Set(list(folder))
+        guard let names = try? list(folder) else { blocked = true; return }
+        let now = Set(names)
         for name in now.subtracting(seen).sorted() { ingest(folder.appendingPathComponent(name), attempt: 0) }
         seen = now
     }

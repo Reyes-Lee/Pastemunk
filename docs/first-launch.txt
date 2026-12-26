@@ -1,0 +1,26 @@
+Pastemunk 首次開啟說明
+======================
+
+第一次打開時，macOS 會警告無法驗證這個 App。
+這是因為 Pastemunk 沒有加入 Apple 的付費開發者計畫，所以沒有經過 Apple 公證，
+也就是 Apple 沒有檢查過這個 App。請只從官方頁面下載：
+https://github.com/Reyes-Lee/Pastemunk/releases
+
+放行步驟（只需要做一次）
+1. 把 Pastemunk 拖到「應用程式」資料夾。
+2. 按兩下打開。出現警告時關掉它，不要選「丟到垃圾桶」。
+3. 打開「系統設定」→「隱私權與安全性」，往下捲到「安全性」。
+4. 在 Pastemunk 旁邊按「強制打開」，再確認一次。
+
+不需要關閉 Mac 的任何安全設定。
+如果你不放心，可以自己從原始碼編譯，步驟在 GitHub 頁面。
+
+----------------------------------------------------------------------
+
+First launch
+
+Pastemunk is not notarized by Apple, so macOS will warn you the first time.
+1. Move Pastemunk to your Applications folder.
+2. Double-click it, then dismiss the warning (don't move it to the Trash).
+3. Open System Settings > Privacy & Security and scroll down to Security.
+4. Click "Open Anyway" next to Pastemunk and confirm.

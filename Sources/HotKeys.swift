@@ -109,7 +109,7 @@ final class HotKeyCenter: ObservableObject {
         var bad: Set<HotKeyAction> = []
         for (action, combo) in combos {
             var ref: EventHotKeyRef?
-            let id = EventHotKeyID(signature: OSType(0x434C_5053), id: action.rawValue)
+            let id = EventHotKeyID(signature: OSType(0x504D_4E4B), id: action.rawValue)
             if RegisterEventHotKey(combo.keyCode, combo.carbon, id, GetApplicationEventTarget(), 0, &ref) == noErr,
                let ref = ref { refs.append(ref) } else { bad.insert(action) }
         }

@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let limit = defaults.integer(forKey: "limit")
-        store = ClipStore(dir: support.appendingPathComponent("ClipShot"), limit: limit > 0 ? limit : 200)
+        store = ClipStore(dir: support.appendingPathComponent("Pastemunk"), limit: limit > 0 ? limit : 200)
         monitor = PasteboardMonitor(pb: .general, store: store)
         monitor.start()
         watcher = ScreenshotWatcher(store: store)
@@ -32,14 +32,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         watchFolder()
         // 使用者也可能從 ⌘⇧5 改存放位置，定期跟上
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
-            guard let self = self, ScreenshotPrefs.folder?.path != self.watcher.folder?.path else { return }
-            self.watchFolder()
+            guard let self = self else { return }
+            if self.watcher.blocked || ScreenshotPrefs.folder?.path != self.watcher.folder?.path { self.watchFolder() }
         }
 
         let model = HistoryModel(store: store)
         model.onPick = { [weak self] in self?.paste($0) }
         panel = HistoryPanel(model: model)
         settings = SettingsModel(store: store)
+        settings.blocked = watcher.blocked
         settings.onFolderChange = { [weak self] in self?.watchFolder() }
 
         HotKeyCenter.shared.handler = { [weak self] action in
@@ -68,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private func watchFolder() {
         watcher.watch(ScreenshotPrefs.folder,
                       since: defaults.object(forKey: "lastScreenshot") as? Date ?? .distantPast)
+        if settings?.blocked != watcher.blocked { settings?.blocked = watcher.blocked }
     }
 
     // MARK: 貼上
@@ -91,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     @objc private func pasteLatestScreenshot() {
         guard let shot = store.latestScreenshot else {
-            Toast.show(ScreenshotPrefs.folder == nil ? "請先在 ClipShot 設定裡選擇截圖存放位置" : "還沒有截圖")
+            Toast.show(watcher.blocked ? "Pastemunk 讀不到截圖資料夾，請到設定查看" : ScreenshotPrefs.folder == nil ? "請先在 Pastemunk 設定裡選擇截圖存放位置" : "還沒有截圖")
             return
         }
         paste(shot)
@@ -120,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func updateIcon() {
-        let img = NSImage(systemSymbolName: "paperclip", accessibilityDescription: "ClipShot")
+        let img = NSImage(systemSymbolName: "paperclip", accessibilityDescription: "Pastemunk")
         img?.isTemplate = true
         statusItem.button?.image = img
         statusItem.button?.appearsDisabled = monitor.paused
@@ -135,13 +137,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         add("剪貼簿歷史　\(keys.label(.history))", #selector(showHistory))
         add("貼上最新截圖　\(keys.label(.pasteScreenshot))", #selector(pasteLatestScreenshot))
         menu.addItem(.separator())
-        if ScreenshotPrefs.folder != nil { add("打開截圖資料夾", #selector(openFolder)) }
+        if watcher.blocked { add("⚠️ 讀不到截圖資料夾…", #selector(openSettings)) }
+        else if ScreenshotPrefs.folder != nil { add("打開截圖資料夾", #selector(openFolder)) }
         else { add("⚠️ 尚未設定截圖存放位置…", #selector(openSettings)) }
         add(monitor.paused ? "繼續記錄剪貼簿" : "暫停記錄剪貼簿", #selector(togglePause))
         add("清除歷史…", #selector(clearHistory))
         menu.addItem(.separator())
         add("設定…", #selector(openSettings))
-        menu.addItem(withTitle: "結束 ClipShot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "結束 Pastemunk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
     }
 
     @objc private func showHistory() { DispatchQueue.main.async { self.panel.open() } }
@@ -163,7 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         settings.refresh()
         if settingsWindow == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: settings)))
-            w.title = "ClipShot 設定"
+            w.title = "Pastemunk 設定"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.delegate = self
