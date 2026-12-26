@@ -1,10 +1,17 @@
 #!/bin/bash
-# 編譯出 build/ClipShot.app
+# 編譯出 build/Pastemunk.app（Apple 晶片與 Intel 通用）
 set -euo pipefail
 cd "$(dirname "$0")"
-APP=build/ClipShot.app
+APP=build/Pastemunk.app
 rm -rf "$APP" && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-swiftc -O -target "$(uname -m)-apple-macos13.0" Sources/*.swift -o "$APP/Contents/MacOS/ClipShot"
+
+compile() { swiftc -O -target "$1-apple-macos13.0" Sources/*.swift -o "build/Pastemunk-$1"; }
+compile arm64 & ARM=$!
+compile x86_64 & INTEL=$!
+wait $ARM
+wait $INTEL
+lipo -create build/Pastemunk-arm64 build/Pastemunk-x86_64 -output "$APP/Contents/MacOS/Pastemunk"
+
 cp Info.plist "$APP/Contents/Info.plist"
 # 圖示只需要產生一次；要重做就刪掉 AppIcon.icns
 if [ ! -f AppIcon.icns ]; then

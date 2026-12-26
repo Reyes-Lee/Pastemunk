@@ -27,7 +27,7 @@ final class ClipStore: ObservableObject {
     let dir: URL
     var limit: Int { didSet { trim(); save() } }
 
-    private let ioQueue = DispatchQueue(label: "clipshot.store")
+    private let ioQueue = DispatchQueue(label: "pastemunk.store")
     private let thumbs = NSCache<NSString, NSImage>()
     private var indexURL: URL { dir.appendingPathComponent("history.json") }
 
